@@ -3,8 +3,9 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-MODEL_PATH = "models/diabetes_model.joblib"
+MODEL_PATH = "models/model.joblib"
 CHROMA_PATH = "chroma_db"
+PREPROCESSOR_PATH = "data/output/preprocessor.joblib"
 COLLECTION_NAME = "diabetes_docs"
 MAX_ITERATIONS = 5
 
