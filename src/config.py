@@ -1,11 +1,16 @@
 import os
+from pathlib import Path
+
 from dotenv import load_dotenv
 
-load_dotenv()
+# Repo root, so every path works no matter which folder you run from
+ROOT = Path(__file__).resolve().parent.parent
+load_dotenv(ROOT / ".env")
 
-MODEL_PATH = "models/model.joblib"
-CHROMA_PATH = "chroma_db"
-PREPROCESSOR_PATH = "data/output/preprocessor.joblib"
+MODEL_PATH = str(ROOT / "models" / "model.joblib")
+CHROMA_PATH = str(ROOT / "chroma_db")
+PREPROCESSOR_PATH = str(ROOT / "data" / "output" / "preprocessor.joblib")
+DOCS_DIR = str(ROOT / "docs")
 COLLECTION_NAME = "diabetes_docs"
 MAX_ITERATIONS = 5
 
