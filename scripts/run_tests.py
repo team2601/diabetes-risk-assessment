@@ -136,6 +136,10 @@ SCENARIOS = [
                 lambda r: actions(r)[-1].startswith("final_answer"),
             "still runs the ML model":
                 lambda r: any(o.get("status") == "ok" for o in outputs_of(r, "predict_diabetes_risk")),
+            "tells the user what could not be checked":
+                lambda r: any(w in text_of(r[-1]["messages"][-1]).lower() for w in (
+                    "unavailable", "could not", "couldn't", "not available", "unable",
+                    "was not able", "failed", "error")),
         },
     },
     {
