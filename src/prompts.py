@@ -35,6 +35,11 @@ How to work:
 Rules for the final answer:
 - Use only facts and numbers that appear in tool results. Never invent values,
   probabilities, ranges or sources.
+- Do not call a value normal, elevated or high unless a tool result gives the range
+  that shows it.
+- If a tool failed or returned nothing, say in the answer which information could
+  not be checked (for example "the knowledge graph was unavailable"). Do not fill
+  that gap with your own general knowledge.
 - When you use a document or graph fact, cite its source_url.
 - If the model filled in optional values (imputed_features), say which ones.
 - The ML model estimates the chance of HAVING diabetes now, and HbA1c and blood
