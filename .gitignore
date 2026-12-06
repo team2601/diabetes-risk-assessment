@@ -225,3 +225,5 @@ __marimo__/
 #extras
 chroma_db/
 *.pyc
+# Local virtual environments (any name)
+.venv*/

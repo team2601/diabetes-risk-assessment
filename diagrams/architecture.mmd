@@ -1,0 +1,87 @@
+---
+title: Diabetes Risk Assessment Assistant - LangGraph workflow and tool connections
+config:
+  layout: elk
+  themeVariables:
+    clusterBkg: "#f7f7f5"
+    clusterBorder: "#bdbdbd"
+    fontFamily: "Arial"
+  flowchart:
+    curve: linear
+    nodeSpacing: 40
+    rankSpacing: 50
+---
+flowchart TD
+    USER(["User<br/>command-line chat (src/app.py)"])
+
+    subgraph LG["LangGraph workflow (src/agent.py)"]
+        direction TB
+        START((START))
+        AGENT["<b>agent node</b> (LLM node)<br/>LLM (Gemini or Groq) + system prompt<br/>+ 3 tool descriptions<br/>chooses: call tool / ask user / final answer<br/>iterations + 1"]
+        ROUTE{"route_after_agent<br/>(conditional edge)"}
+        TOOLS["<b>tools node</b><br/>runs the selected tools<br/>errors returned as JSON"]
+        FINAL["<b>finalize node</b><br/>what was found +<br/>what is still unresolved"]
+        END_NODE((END))
+        STATE[("<b>AgentState</b><br/>messages + tool results<br/>iterations (max 5)<br/>tool_log")]
+
+        START --> AGENT
+        AGENT --> ROUTE
+        ROUTE -- "tool call and iterations < 5" --> TOOLS
+        TOOLS -- "JSON results back to the LLM" --> AGENT
+        ROUTE -- "tool call at iteration 5" --> FINAL
+        ROUTE -- "no tool call<br/>(answer or question)" --> END_NODE
+        FINAL --> END_NODE
+        AGENT -.- STATE
+        TOOLS -.- STATE
+    end
+
+    subgraph TL["Agent tools (src/tools.py)"]
+        direction LR
+        T1["<b>predict_diabetes_risk</b><br/>src/ml_tool.py"]
+        T2["<b>search_health_docs</b><br/>src/vector_tool.py"]
+        T3["<b>query_knowledge_graph</b><br/>src/graph_tool.py"]
+    end
+
+    subgraph ST["Saved artifacts and databases"]
+        direction LR
+        M[("<b>ML model</b><br/>preprocessor.joblib<br/>+ XGBoost model.joblib")]
+        V[("<b>ChromaDB</b><br/>diabetes_docs<br/>document chunks")]
+        G[("<b>Neo4j Aura</b><br/>knowledge graph<br/>60 nodes + 20 sources")]
+    end
+
+    subgraph SRC["Data sources and build scripts"]
+        direction LR
+        DS["Kaggle Diabetes<br/>prediction dataset"]
+        DOCS["docs/<br/>20 pages from CDC, NIH, WHO, ADA"]
+    end
+
+    LOGS[("logs/*.jsonl<br/>every iteration")]
+
+    USER -- "question" --> START
+    END_NODE -- "answer / question" --> USER
+    TOOLS --> T1
+    TOOLS --> T2
+    TOOLS --> T3
+    T1 --> M
+    T2 --> V
+    T3 --> G
+    M --- |"built by preprocessing.py<br/>+ xgboostmodel.py"| DS
+    V --- |"built by<br/>build_vector_db.py"| DOCS
+    G --- |"built by seed.cypher<br/>+ seed_graph.py"| DOCS
+    STATE -. "tool_log saved by app.py" .-> LOGS
+
+    classDef llm fill:#e7f1fb,stroke:#2f6fb3,stroke-width:2px,color:#111
+    classDef node fill:#ffffff,stroke:#555,color:#111
+    classDef decision fill:#fff6e0,stroke:#b7791f,color:#111
+    classDef tool fill:#e5f4e4,stroke:#2f855a,color:#111
+    classDef store fill:#efedff,stroke:#6b46c1,color:#111
+    classDef src fill:#f0efec,stroke:#777,color:#111
+    classDef term fill:#f0efec,stroke:#555,color:#111
+
+    class AGENT llm
+    class TOOLS,FINAL node
+    class ROUTE decision
+    class T1,T2,T3 tool
+    class M,V,G,STATE,LOGS store
+    class DS,DOCS src
+    class START,END_NODE,USER term
