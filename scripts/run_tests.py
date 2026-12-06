@@ -16,6 +16,7 @@ Neo4j Aura must be running for all the other scenarios.
 """
 
 import json
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -235,27 +236,41 @@ def print_report(report: dict) -> None:
     print(f"  log: {report['log'].relative_to(ROOT)}")
 
 
+def _row(r: dict) -> str:
+    s = r["scenario"]
+    if r["error"]:
+        result, iters, tools = f"ERROR: {r['error'][:60]}", "-", "-"
+    else:
+        iters = " + ".join(str(max([e["iteration"] for e in x["tool_log"]] or [0])) for x in r["results"])
+        tools = ", ".join(tools_called(r["results"])) or "none"
+        failed = [d for d, ok in r["checks"].items() if not ok]
+        result = "PASS" if not failed else "CHECK: " + "; ".join(failed)
+    return (f"| {r['number']} | {s['name']} | {s['purpose']} | {iters} | {tools} | "
+            f"{result} | {datetime.now():%Y-%m-%d %H:%M} | `{r['log'].name}` |")
+
+
 def write_summary(reports: list) -> Path:
-    lines = ["# Test scenario results", "",
-             f"Run on {datetime.now():%Y-%m-%d %H:%M}. Each scenario's full log is in `logs/`.", "",
-             "| # | Scenario | Purpose | Iterations | Tools called | Result | Log |",
-             "| --- | --- | --- | --- | --- | --- | --- |"]
+    """Write logs/test_summary.md. Scenarios not run this time keep their previous row."""
+    path = LOG_DIR / "test_summary.md"
+    rows = {}
+    if path.exists():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            m = re.match(r"\|\s*(\d+)\s*\|", line)
+            if m:
+                rows[int(m.group(1))] = line
     for r in reports:
-        s = r["scenario"]
-        if r["error"]:
-            result, iters, tools = f"ERROR: {r['error'][:60]}", "-", "-"
-        else:
-            iters = " + ".join(str(max([e["iteration"] for e in x["tool_log"]] or [0])) for x in r["results"])
-            tools = ", ".join(tools_called(r["results"])) or "none"
-            failed = [d for d, ok in r["checks"].items() if not ok]
-            result = "PASS" if not failed else "CHECK: " + "; ".join(failed)
-        lines.append(f"| {r['number']} | {s['name']} | {s['purpose']} | {iters} | {tools} | "
-                     f"{result} | `{r['log'].name}` |")
+        rows[r["number"]] = _row(r)
+
+    lines = ["# Test scenario results", "",
+             "Each scenario's full log is in `logs/`. "
+             "Running only some scenarios updates just their rows.", "",
+             "| # | Scenario | Purpose | Iterations | Tools called | Result | Last run | Log |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    lines += [rows[n] for n in sorted(rows)]
     lines += ["", "Test 6 simulates a Neo4j failure inside the graph tool "
               "(same error message as a paused Aura instance).",
               "CHECK means an automatic check did not pass: read that log and decide whether "
               "the behaviour is still acceptable or the prompt needs a change."]
-    path = LOG_DIR / "test_summary.md"
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
 

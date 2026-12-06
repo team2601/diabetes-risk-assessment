@@ -210,18 +210,16 @@ Implemented in `src/agent.py` as a LangGraph `StateGraph`.
 - **Dataset:** Kaggle *Diabetes prediction dataset*, 100,000 records, 8 features (`gender`, `age`, `hypertension`, `heart_disease`, `smoking_history`, `bmi`, `HbA1c_level`, `blood_glucose_level`), target `diabetes`.
 - **Preprocessing** (`scripts/preprocessing.py`): duplicate rows removed (96,146 rows remain), text values standardised, impossible values treated as missing, stratified 80/20 split (76,916 train / 19,230 test, 8.8% diabetic in both), median imputation + scaling for numbers, most-frequent imputation for yes/no columns, most-frequent imputation + one-hot encoding for categories (15 features after preprocessing). Fitted on the training set only.
 - **Model** (`models/xgboostmodel.py`): `XGBClassifier(random_state=42)` trained on the transformed training set.
-- **Test-set results:**
--  precision    recall  f1-score   support
+- **Test-set results** (19,230 test records, printed by `python models/xgboostmodel.py`):
 
-           0       0.97      1.00      0.98     17534
-           1       0.95      0.70      0.81      1696
+| Class | Precision | Recall | F1-score | Support |
+| --- | --- | --- | --- | --- |
+| 0 (no diabetes) | 0.97 | 1.00 | 0.98 | 17,534 |
+| 1 (diabetes) | 0.95 | 0.70 | 0.81 | 1,696 |
+| **Accuracy** | | | **0.97** | 19,230 |
+| Macro average | 0.96 | 0.85 | 0.90 | 19,230 |
 
-    accuracy                           0.97     19230
-   macro avg       0.96      0.85      0.90     19230
-weighted avg       0.97      0.97      0.97     19230
-
-
--`python models/xgboostmodel.py` here (accuracy, and precision / recall / F1 for class 1).*
+Accuracy is high mainly because 91% of the records are non-diabetic. The more useful number is recall for class 1: the model finds 70% of the diabetic cases, and when it says "diabetes" it is right 95% of the time.
 
 Model accuracy is not graded in this course; the model's role is to be a working tool for the agent.
 
@@ -260,5 +258,3 @@ Full logs: `logs/test_01_*.jsonl` … `logs/test_08_*.jsonl`. Each line holds th
 - **Knowledge scope:** the documents and the graph cover 20 public pages only; questions outside them get "not found" instead of a guess.
 - **LLM:** the language model can still misread a tool result. JSON results, the system prompt rules and the per-iteration logs reduce this risk and make every answer checkable.
 - **Not medical advice:** the assistant does not diagnose or treat. Always consult a doctor.
-
-
